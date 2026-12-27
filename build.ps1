@@ -15,5 +15,12 @@ if ($Test) {
     if ($LASTEXITCODE) { throw "Tests failed" }
 }
 & .\src\Icon.ps1
+# WPF resolves these pack resources inside the executable, including offline.
+$resources=[System.Resources.ResourceWriter]::new("$PSScriptRoot\work\GamePresence.g.resources")
+try {
+    foreach ($asset in Get-ChildItem src/fonts -File) {
+        $resources.AddResource(("fonts/"+$asset.Name.ToLowerInvariant()),[IO.File]::OpenRead($asset.FullName),$true)
+    }
+} finally { $resources.Dispose() }
 $ui=@("/r:$fx\WPF\PresentationCore.dll","/r:$fx\WPF\PresentationFramework.dll","/r:$fx\WPF\WindowsBase.dll","/r:$fx\System.Xaml.dll",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll')
-Invoke-Compiler /target:winexe /win32icon:work\Presence.ico /out:outputs\GamePresence.exe '/resource:src\Window.xaml,window' @common @ui src\App.cs tests\Interface.cs
+Invoke-Compiler /target:winexe /win32icon:work\Presence.ico /out:outputs\GamePresence.exe '/resource:src\Window.xaml,window' '/resource:work\GamePresence.g.resources,GamePresence.g.resources' @common @ui src\App.cs src\Dusk.cs tests\Interface.cs

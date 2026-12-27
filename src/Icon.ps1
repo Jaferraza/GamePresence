@@ -1,17 +1,22 @@
 Add-Type -AssemblyName System.Drawing
 $bitmap=New-Object Drawing.Bitmap 64,64
 $g=[Drawing.Graphics]::FromImage($bitmap)
-$g.SmoothingMode='AntiAlias'
-$brush=New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(101,101,246))
-$g.FillEllipse($brush,0,0,63,63)
-$pen=New-Object Drawing.Pen ([Drawing.Color]::White),4
-$pen.LineJoin="Round"
-$points=[Drawing.Point[]]@(
-  [Drawing.Point]::new(11,32),[Drawing.Point]::new(21,32),
-  [Drawing.Point]::new(27,17),[Drawing.Point]::new(36,47),
-  [Drawing.Point]::new(42,32),[Drawing.Point]::new(53,32)
-)
-$g.DrawLines($pen,$points)
+$brush=New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(39,43,73))
+$g.FillRectangle($brush,4,0,56,64)
+$g.FillRectangle($brush,0,4,64,56)
+$brush.Color=[Drawing.Color]::FromArgb(255,202,148)
+$g.FillEllipse($brush,9,7,38,38)
+$brush.Color=[Drawing.Color]::FromArgb(119,113,216)
+$g.FillPolygon($brush,[Drawing.Point[]]@(
+    [Drawing.Point]::new(4,42),[Drawing.Point]::new(21,25),
+    [Drawing.Point]::new(37,41),[Drawing.Point]::new(52,26),
+    [Drawing.Point]::new(60,36),[Drawing.Point]::new(60,52),
+    [Drawing.Point]::new(4,52)))
+$brush.Color=[Drawing.Color]::FromArgb(25,28,53)
+$g.FillPolygon($brush,[Drawing.Point[]]@(
+    [Drawing.Point]::new(4,36),[Drawing.Point]::new(28,49),
+    [Drawing.Point]::new(46,31),[Drawing.Point]::new(60,44),
+    [Drawing.Point]::new(60,60),[Drawing.Point]::new(4,60)))
 $stream=[IO.MemoryStream]::new()
 $bitmap.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
 $out=[IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot\..\work\Presence.ico"))
@@ -22,6 +27,5 @@ $out.Write($stream.ToArray())
 $out.Dispose()
 $stream.Dispose()
 $brush.Dispose()
-$pen.Dispose()
 $g.Dispose()
 $bitmap.Dispose()

@@ -12,7 +12,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Game Presence")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 partial class App {
     Window win;
@@ -24,7 +24,38 @@ partial class App {
     readonly DispatcherTimer tick=new DispatcherTimer();
     readonly bool test;
     string query="";
-    const string Accent="#5E60E9", Muted="#303340";
+    const string Accent="#FFCA94", Muted="#393E66";
+    bool narrow;
+    int lastWidth=-1,lastPhase=-2;
+    void Sky(){
+        var image=Get<Image>("Sky");
+        int width=Math.Max(160,(int)image.ActualWidth/2);
+        int phase=session==null||session.Duration==0?-1:Math.Min(24,(int)(session.Clock.ElapsedMilliseconds*24/session.Duration));
+        if(lastWidth==width && lastPhase==phase)return;
+        image.Source=Dusk.Draw(width,phase);
+        lastWidth=width; lastPhase=phase;
+    }
+    void Layout(){
+        Sky();
+        double width=Get<Image>("Sky").ActualWidth;
+        bool compact=width<635;
+        L("TitleText").FontSize=width<460?31:width<610?40:48;
+        var search=Get<Border>("SearchWell");
+        Grid.SetRow(search,compact?1:0);Grid.SetColumn(search,compact?0:1);Grid.SetColumnSpan(search,compact?2:1);
+        search.HorizontalAlignment=compact?HorizontalAlignment.Stretch:HorizontalAlignment.Right;
+        search.Width=compact?double.NaN:Math.Min(348,width-345);
+        search.MaxWidth=compact?double.PositiveInfinity:348;
+        search.Margin=compact?new Thickness(0,7,0,0):new Thickness(14,0,0,0);
+        L("SessionLabel").Visibility=L("Detection").Visibility=compact?Visibility.Collapsed:Visibility.Visible;
+        var options=Get<StackPanel>("Options");
+        var fields=Get<StackPanel>("Fields");
+        Grid.SetRow(fields,compact?1:0);
+        fields.Margin=compact?new Thickness(0,6,0,0):new Thickness(0);
+        fields.Height=36;
+        options.Margin=new Thickness(0,0,!compact&&prefs.Timed?165:0,0);
+        L("LengthLabel").Visibility=width<360?Visibility.Collapsed:Visibility.Visible;
+        if(narrow!=compact){narrow=compact;Refresh();UpdateTime();}
+    }
     T Get<T>(string name) where T:class {return (T)win.FindName(name);}
     Button B(string n){return Get<Button>(n);}
     TextBlock L(string n){return Get<TextBlock>(n);}
@@ -43,21 +74,27 @@ partial class App {
             var words=g.Name.Split(new[]{' ',':','-'},StringSplitOptions.RemoveEmptyEntries);
             string initials=(words.Length>1?words[0].Substring(0,1)+words[1][0]:g.Name.Substring(0,Math.Min(2,g.Name.Length))).ToUpperInvariant();
             return new {
-                Game=g,g.Name,g.Icon,g.Available,Initials=initials,Tint=palette[(g.Name.GetHashCode()&int.MaxValue)%palette.Length],
-                Star=star?"★":"☆", StarColor=star?"#FFD37C":"#858BA5",
-                Status=!g.Available?"Unavailable":seen?"✓  Recognized":missed?"×  No match":"•  Untested",
+                Game=g,g.Name,g.Icon,g.Available,Narrow=narrow,FavoriteLabel=(star?"Remove favorite ":"Favorite ")+g.Name,Initials=initials,Tint=palette[(g.Name.GetHashCode()&int.MaxValue)%palette.Length],
+                Star=star?"★":"☆", StarColor=star?"#FFCA94":"#ACAFCD",
+                Status=!g.Available?"Unavailable":seen?"Recognized":missed?"No match":"Untested", Chevron=g.Available?"\uE70D":"",
                 Color=!g.Available?"#CDD0DD":seen?"#72DFBE":missed?"#FFA4A9":"#B3BBDA",
-                Tip="Set your observed result in Discord.  "+g.Relative,
+                Tip="Record what you see in Discord’s Registered Games",
                 Action=running?"Stop":g.Available?"Start":"—",CanStart=g.Available&&(session==null||running),
-                ButtonColor=running?"#B23B59":Accent
+                Play=running?"\uE71A":g.Available?"\uE768":"",
+                LaunchLabel=(running?"Stop ":"Start ")+g.Name,
+                Ink=running?"#191C35":"#F5F4FF",
+                ButtonColor=running?"#E596AE":g.Available?Muted:"Transparent"
             };
         }).ToList();
         Rows.ItemsSource=result;
-        L("Count").Text="GAMES   /   "+result.Count;
-        L("Empty").Text=result.Count>0?"":query.Trim()!=""?"No games match this search.":prefs.Filter=="Favorites"?"Select a star in Library to add a favorite.":"Your last 20 sessions will appear here.";
+        L("Count").Text=result.Count+(result.Count==1?" game":" games");
+        L("Empty").Text=result.Count>0?"":query.Trim()!=""?"No matches here. Try a shorter name or search the library.":prefs.Filter=="Favorites"?"Select a star in Library to add a favorite.":"Start a game from the library to see it here.";
         L("Hint").Visibility=query==""?Visibility.Visible:Visibility.Hidden;
         B("Clear").Visibility=query==""?Visibility.Hidden:Visibility.Visible;
-        foreach(string n in new[]{"Library","Favorites","Recent"}) B(n).Background=Paint(n==prefs.Filter?Accent:"Transparent");
+        foreach(string n in new[]{"Library","Favorites","Recent"}) {
+            B(n).Background=Paint(n==prefs.Filter?"#393E66":"Transparent");
+            B(n).Foreground=Paint(n==prefs.Filter?Accent:"#CFD0E9");
+        }
         Get<Grid>("Setup").Visibility=session==null?Visibility.Visible:Visibility.Collapsed;
         Get<DockPanel>("Running").Visibility=session!=null?Visibility.Visible:Visibility.Collapsed;
     }
@@ -66,7 +103,10 @@ partial class App {
         B("Unlimited").Background=Paint(timed?Muted:Accent);
         B("Custom").Background=Paint(timed?Accent:Muted);
         Get<StackPanel>("Fields").IsEnabled=timed;
-        Get<StackPanel>("Fields").Opacity=timed?1:.45;
+        Get<StackPanel>("Fields").Visibility=timed?Visibility.Visible:Visibility.Collapsed;
+        B("Unlimited").Foreground=Paint(timed?"#F5F4FF":"#191C35");
+        B("Custom").Foreground=Paint(timed?"#191C35":"#F5F4FF");
+        Layout();
     }
     bool Duration(){
         int h,m;
@@ -74,9 +114,9 @@ partial class App {
         prefs.Minutes=h*60+m;return true;
     }
     void Status(Game game,Button target){
-        var menu=new ContextMenu();
+        var menu=new ContextMenu{Background=Paint("#272B49"),Foreground=Paint("#F5F4FF"),BorderBrush=Paint("#7771D8")};
         foreach(var label in new[]{"Recognized","No match","Untested"}){
-            var item=new MenuItem{Header=label};
+            var item=new MenuItem{Header=label,FontFamily=win.FontFamily,Foreground=Paint("#F5F4FF")};
             item.Click+=delegate{
                 prefs.Seen.Remove(game.Name);prefs.Missed.Remove(game.Name);
                 if(label=="Recognized") prefs.Seen.Add(game.Name);
@@ -105,26 +145,28 @@ partial class App {
         catch(Exception e){L("Note").Text="Could not start the local helper. "+e.Message;return;}
         prefs.Remember(game.Name);
         L("Active").Text=game.Name;
-        L("Note").Text="Local helper running. Check Discord’s Registered Games, then click the detection label to record the result.";
+        L("Note").Text="Check Registered Games in Discord. Select the game’s detection label to save the result.";
         Save();Refresh();UpdateTime();
     }
     static string Format(TimeSpan t){return string.Format("{0:00}:{1:00}:{2:00}",(long)t.TotalHours,t.Minutes,t.Seconds);}
     void UpdateTime(){
         if(session==null)return;
-        if(session.Ended){Stop(session.Duration>0 && session.Clock.ElapsedMilliseconds>=session.Duration?"Timer finished.":"Helper exited.");return;}
-        string elapsed=Format(session.Clock.Elapsed);
-        L("Time").Text=elapsed+(session.Duration>0?" / "+Format(TimeSpan.FromMilliseconds(session.Duration)):"");
+        if(session.Ended){Stop(session.Duration>0 && session.Clock.ElapsedMilliseconds>=session.Duration?"Timer finished.":"Session ended.");return;}
+        Sky();string elapsed=Format(session.Clock.Elapsed);
+        L("Time").ToolTip=session.Duration>0?"Target time "+Format(TimeSpan.FromMilliseconds(session.Duration)):"Unlimited";
+        L("Time").Text=elapsed+(session.Duration>0&&!narrow?" / "+Format(TimeSpan.FromMilliseconds(session.Duration)):"");
         tray.Text=elapsed+"  "+session.Game.Name.Substring(0,Math.Min(session.Game.Name.Length,46));
     }
     void Stop(string note){
         if(session!=null)session.Dispose();
-        session=null;tray.Text="Game Presence";Refresh();
-        L("Note").Text=note+" Detection labels reflect your own checks in Discord.";
+        session=null;Sky();tray.Text="Game Presence";Refresh();
+        L("Note").Text=note+" Choose a game to start another session.";
     }
     void DiscordStatus(){
         bool found=false;
         foreach(var process in Process.GetProcessesByName("Discord")){found=true;process.Dispose();}
-        L("Discord").Text=found?"Discord is open  ·  Activity visibility unverified":"Discord desktop not detected  ·  Local timer available";
+        L("Discord").Text=found?"Discord is open":"Discord is closed";
+        Get<System.Windows.Shapes.Ellipse>("Online").Fill=Paint(found?"#89E4CD":"#FFCA94");
     }
     void Restore(){win.Show();win.WindowState=WindowState.Normal;win.Activate();}
     App(bool selfTest){
@@ -152,7 +194,7 @@ partial class App {
         B("Custom").Click+=delegate{Mode(true);Save();};
         Box("Hours").Text=(prefs.Minutes/60).ToString();Box("Minutes").Text=(prefs.Minutes%60).ToString("00");
         B("Stop").Click+=delegate{Stop("Session stopped.");};
-        Mode(prefs.Timed);Refresh();DiscordStatus();L("Note").Text="Start runs a local helper. Click a detection label to record what Discord shows. Unavailable titles have no usable path.";
+        win.SizeChanged+=delegate{Layout();};Mode(prefs.Timed);Refresh();DiscordStatus();L("Note").Text="Select a detection label to record what Discord shows in Registered Games.";
         int count=0;
         tick.Interval=TimeSpan.FromMilliseconds(400);
         tick.Tick+=delegate{UpdateTime();if(++count%15==0)DiscordStatus();};
