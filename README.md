@@ -52,7 +52,7 @@ Saved results appear below game names. Narrow the window to move search below th
 
 ## License
 
-Game Presence is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and related parties. Keep the full license with redistributions.
+Game Presence is licensed under the [MIT License](LICENSE).
 
 [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and [DM Sans](https://github.com/googlefonts/dm-fonts) are embedded under the SIL Open Font License. See the [Jersey 10 license](src/fonts/Jersey10-OFL.txt) and [DM Sans license](src/fonts/DMSans-OFL.txt).
 
