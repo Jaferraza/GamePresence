@@ -43,6 +43,11 @@ The build uses the Framework C# compiler, WPF and Windows Forms. It creates a si
 
 ## Interface
 
+<p>
+  <img src="screenshots/favorites.png" width="48%" alt="Favorites with a custom session length of one hour and 30 minutes">
+  <img src="screenshots/session.png" width="48%" alt="Hollow Knight session with the elapsed timer and Stop button">
+</p>
+
 Saved results appear below game names. Narrow the window to move search below the tabs. Press **Ctrl+F** to search. The original pixel landscape is rendered locally and the moon tracks timed sessions without continuous animation.
 
 [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and [DM Sans](https://github.com/googlefonts/dm-fonts) are embedded under the SIL Open Font License. See the [Jersey 10 license](src/fonts/Jersey10-OFL.txt) and [DM Sans license](src/fonts/DMSans-OFL.txt).
