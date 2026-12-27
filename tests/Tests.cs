@@ -10,16 +10,16 @@ class Tests {
     static void Main(){
         var list=Game.Read();
         Check(list.Count==320 && list.Select(g=>g.Name.ToUpperInvariant()).Distinct().Count()==320,"unique catalog");
-        Check(list.Count(g=>g.Available)>=200 && list.Where(g=>g.Available).All(g=>g.Relative.EndsWith(".exe")&&!g.Relative.Contains("..")&&!Path.IsPathRooted(g.Relative)),"Windows paths");
+        Check(list.Count(g=>g.Available)==303 && list.Where(g=>g.Available).All(g=>g.Relative.EndsWith(".exe")&&!g.Relative.Contains("..")&&!Path.IsPathRooted(g.Relative)),"Windows paths");
         var p=new Preferences();
         Check(Game.Filter(list,p,"  tErraRIA ").Single().Name=="Terraria","search");
-        p.Stars.Add("Terraria");p.Filter="Favorites";
+        p.Seen.Add("Terraria");p.Missed.Add("Minecraft");p.Stars.Add("Terraria");p.Filter="Favorites";
         Check(Game.Filter(list,p,"").Single().Name=="Terraria","favorites");
         foreach(var g in list)p.Remember(g.Name);
         p.Remember("Terraria");p.Filter="Recent";p.Timed=true;p.Minutes=75;
         string file=Path.GetFullPath(@"work\test.xml");
         p.Save(file);p.Save(file);p=Preferences.Load(file);
-        Check(p.Recent.Count==20 && Game.Filter(list,p,"").First().Name=="Terraria" && p.Timed && p.Minutes==75 && p.Stars.Count==1,"recent and settings");
+        Check(p.Recent.Count==20 && Game.Filter(list,p,"").First().Name=="Terraria" && p.Timed && p.Minutes==75 && p.Stars.Count==1 && p.Seen.Single()=="Terraria" && p.Missed.Single()=="Minecraft","recent and settings");
         var mock=new Game{Name="Test",Relative="tests/presence-test.exe"};
         using(var session=new Session(mock,0)){
             Thread.Sleep(750);
