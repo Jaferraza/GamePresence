@@ -1,0 +1,35 @@
+using System;
+using System.Linq;
+using System.IO;
+using System.Threading;
+class Tests {
+    static void Check(bool ok,string label) {
+        if(!ok) throw new Exception(label);
+        Console.WriteLine("PASS "+label);
+    }
+    static void Main(){
+        var list=Game.Read();
+        Check(list.Count==320 && list.Select(g=>g.Name.ToUpperInvariant()).Distinct().Count()==320,"unique catalog");
+        Check(list.Count(g=>g.Available)>=200 && list.Where(g=>g.Available).All(g=>g.Relative.EndsWith(".exe")&&!g.Relative.Contains("..")&&!Path.IsPathRooted(g.Relative)),"Windows paths");
+        var p=new Preferences();
+        Check(Game.Filter(list,p,"  tErraRIA ").Single().Name=="Terraria","search");
+        p.Stars.Add("Terraria");p.Filter="Favorites";
+        Check(Game.Filter(list,p,"").Single().Name=="Terraria","favorites");
+        foreach(var g in list)p.Remember(g.Name);
+        p.Remember("Terraria");p.Filter="Recent";p.Timed=true;p.Minutes=75;
+        string file=Path.GetFullPath(@"work\test.xml");
+        p.Save(file);p.Save(file);p=Preferences.Load(file);
+        Check(p.Recent.Count==20 && Game.Filter(list,p,"").First().Name=="Terraria" && p.Timed && p.Minutes==75 && p.Stars.Count==1,"recent and settings");
+        var mock=new Game{Name="Test",Relative="tests/presence-test.exe"};
+        using(var session=new Session(mock,0)){
+            Thread.Sleep(750);
+            Check(!session.Ended && session.Clock.ElapsedMilliseconds>=700,"unlimited session");
+            session.Dispose();Check(session.Ended,"stop");
+        }
+        using(var session=new Session(mock,1500)){
+            Check(SpinWait.SpinUntil(()=>session.Ended,6000) && session.Clock.ElapsedMilliseconds>=1450,"auto stop");
+        }
+        try {using(var s=new Session(list.First(g=>!g.Available),0)){} throw new Exception("allowed unsupported");}
+        catch(ArgumentException){Console.WriteLine("PASS unsupported");}
+    }
+}
