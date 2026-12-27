@@ -4,12 +4,14 @@ A compact Windows library for trying Discord desktop's native game detection wit
 
 [Download GamePresence.exe](https://github.com/Jaferraza/GamePresence/releases/latest/download/GamePresence.exe) · [Release notes](https://github.com/Jaferraza/GamePresence/releases)
 
+![Game Presence library](preview.png)
+
 ## Getting started
 
 1. Open Discord desktop and GamePresence.exe on Windows 10 or 11 with .NET Framework 4.8. No installer or admin rights are required. The executable is unsigned.
 2. Search with **Ctrl+F**. Click a star to add a favorite. **Recent** keeps the last 20 distinct titles on this PC.
 3. Select **Unlimited** or **Custom**. A custom session can last from 1 minute to 99 hours and 59 minutes.
-4. Click **Start** and leave the small timer window visible while checking **Discord → User Settings → Registered Games → Current Game**.
+4. The moon fills as a timed session progresses. Click **Start** and leave the small timer window visible while checking **Discord → User Settings → Registered Games → Current Game**.
 5. Click the detection label to save **Recognized**, **No match**, or **Untested**. These are your local observations. The app cannot read Discord's activity state.
 6. Stop from either window or the tray menu. Minimizing hides the windows and keeps the session running. Double-click the tray icon to restore. Closing the main window exits and stops the session.
 
@@ -42,6 +44,12 @@ $check.ExitCode
 The build uses the Framework C# compiler, WPF and Windows Forms. It creates a single `outputs\GamePresence.exe` with the catalog, interface and helper embedded. No NuGet packages are needed.
 
 The first command checks catalog counts, search, favorites, history, saved preferences, unsupported entries, manual stop and automatic expiry. The second runs the interface with an isolated settings file and a neutral test filename, checks timer controls and tray restore, and saves a preview under `work\screen.png`. Exit code 0 means success. These tests do not validate Discord recognition. To verify a title, follow the steps above and record the result while the timer runs.
+
+## Interface
+
+Narrow the window to move search below the tabs and the detection controls below game names. Press **Ctrl+F** to search. The original pixel landscape is rendered locally and the moon tracks timed sessions without continuous animation.
+
+[Jersey 10](https://fonts.google.com/specimen/Jersey+10) and [DM Sans](https://github.com/googlefonts/dm-fonts) are embedded under the SIL Open Font License. See the [Jersey 10 license](src/fonts/Jersey10-OFL.txt) and [DM Sans license](src/fonts/DMSans-OFL.txt).
 
 ## Sources
 
