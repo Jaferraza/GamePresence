@@ -7,8 +7,9 @@ function Invoke-Compiler {
     & "$fx\csc.exe" /nologo /optimize+ /codepage:65001 @args
     if ($LASTEXITCODE) { throw "Build failed" }
 }
-Invoke-Compiler /target:winexe /r:System.Drawing.dll /r:System.Windows.Forms.dll /out:work\Session.exe src\Helper.cs
-$common=@('/resource:work\Session.exe,helper','/resource:src\games.tsv,games','src\Core.cs')
+Copy-Item -LiteralPath LICENSE -Destination outputs\LICENSE
+Invoke-Compiler /target:winexe /r:System.Drawing.dll /r:System.Windows.Forms.dll /out:work\Session.exe '/resource:LICENSE,LICENSE' src\Helper.cs
+$common=@('/resource:LICENSE,LICENSE','/resource:work\Session.exe,helper','/resource:src\games.tsv,games','src\Core.cs')
 if ($Check) {
     Invoke-Compiler /out:work\Checks.exe @common checks\Library.cs
     & .\work\Checks.exe
