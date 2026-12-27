@@ -33,7 +33,7 @@ public class Preferences {
 
 public class Game {
     public string Name {get;set;}
-    public string Relative;
+    public string Relative, Icon;
     public bool Available {get {return !string.IsNullOrEmpty(Relative);}}
     public static List<Game> Read() {
         var games = new List<Game>();
@@ -41,7 +41,7 @@ public class Game {
             string line;
             while ((line=r.ReadLine()) != null) {
                 var s=line.Split('\t');
-                games.Add(new Game{Name=s[0],Relative=s.Length>1?s[1]:""});
+                games.Add(new Game{Name=s[0],Relative=s.Length>1?s[1]:"", Icon=s.Length>2?"https://cdn.discordapp.com/app-icons/"+s[2]+".png?size=64":null});
             }
         }
         return games;
@@ -67,13 +67,13 @@ public sealed class Session : IDisposable {
             throw new ArgumentException("Unsupported executable path.");
         Game=game;
         Duration=milliseconds;
-        folder=Path.Combine(Path.GetTempPath(),"GamePresence-"+Guid.NewGuid().ToString("N"));
-        string file=Path.Combine(folder,game.Relative.Replace('/','\\'));
+        folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GamePresence","Sessions","Session-"+Guid.NewGuid().ToString("N"));
+        string file=Path.Combine(folder,"steamapps","common",game.Relative.Replace('/','\\'));
         try {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             using(var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("helper"))
             using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write)) input.CopyTo(output);
-            child=Process.Start(new ProcessStartInfo(file,Process.GetCurrentProcess().Id+" "+milliseconds) {
+            child=Process.Start(new ProcessStartInfo(file,Process.GetCurrentProcess().Id+" "+milliseconds+" \""+game.Name.Replace("\"","")+"\"") {
                 UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder
             });
             Clock.Start();
@@ -91,7 +91,7 @@ public sealed class Session : IDisposable {
         Clock.Stop();
         // Only remove our file and empty directories up to the unique session root.
         try {
-            string file=Path.Combine(folder,Game.Relative.Replace('/','\\'));
+            string file=Path.Combine(folder,"steamapps","common",Game.Relative.Replace('/','\\'));
             File.Delete(file);
             for(string dir=Path.GetDirectoryName(file);dir.StartsWith(folder,StringComparison.Ordinal);dir=Path.GetDirectoryName(dir)) {
                 if(Directory.Exists(dir)) Directory.Delete(dir,false);
