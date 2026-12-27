@@ -1,6 +1,6 @@
 # Game Presence
 
-A compact Windows library for trying Discord desktop's native game detection without installing the selected game. The app runs one visible local timer at a time. It doesn't launch a playable copy of a game.
+Choose a game from a searchable Windows library and start a local session without installing the game. Game Presence uses Discord’s native detection. It runs a timer and does not launch a playable game.
 
 [Download GamePresence.exe](https://github.com/Jaferraza/GamePresence/releases/latest/download/GamePresence.exe) · [Release notes](https://github.com/Jaferraza/GamePresence/releases)
 
@@ -12,14 +12,14 @@ A compact Windows library for trying Discord desktop's native game detection wit
 2. Search with **Ctrl+F**. Click a star to add a favorite. **Recent** keeps the last 20 distinct titles on this PC.
 3. Select **Unlimited** or **Custom**. A custom session can last from 1 minute to 99 hours and 59 minutes.
 4. The moon fills as a timed session progresses. Click **Start** and leave the small timer window visible while checking **Discord → User Settings → Registered Games → Current Game**.
-5. Click the detection label to save **Recognized**, **No match**, or **Untested**. These are your local observations. The app cannot read Discord's activity state.
+5. Open the **•••** menu beside Start to save **Recognized** or **No match**. Choose **Clear result** to remove a saved label. These are your local observations. The app cannot read Discord's activity state.
 6. Stop from either window or the tray menu. Minimizing hides the windows and keeps the session running. Double-click the tray icon to restore. Closing the main window exits and stops the session.
 
 ## Compatibility
 
-The catalog contains 320 games. 303 have a candidate Windows path. The other 17 are unavailable because no suitable standalone path was selected. Paths can change with game or Discord updates.
+The library includes 320 titles. You can start sessions for 303 of them. The other 17 are marked **Unavailable** because they lack a suitable Windows executable path.
 
-During a Windows desktop test, the user saw Terraria in Discord with the visible helper. A prior windowless attempt did not appear. The test also changed the folder layout, so it does not isolate the cause. Other games and visibility from another account remain unverified. Minimized sessions may behave differently.
+Detection varies by title and Discord version. Keep the timer window visible if Discord stops recognizing a minimized session.
 
 Discord decides whether to recognize and share a game. Check [Discord's activity sharing guide](https://support.discord.com/hc/en-us/articles/7931156448919) for visibility and history. A session may appear to friends or in recent activity. The local timer controls the helper's lifetime. It cannot set or backdate Discord's clock.
 
@@ -31,23 +31,19 @@ The library and settings work offline. Visible game icons load from Discord's pu
 
 No account tokens, client modifications, Rich Presence fallback, Quest logic or reward automation are included. Use the app in accordance with [Discord's rules](https://discord.com/safety/platform-manipulation-policy-explainer). Do not use it to simulate participation for rewards.
 
-## Build and test
+## Build from source
 
 On 64-bit Windows with .NET Framework 4.8, open PowerShell 7 (pwsh) in the source directory.
 
 ```powershell
-.\build.ps1 -Test
-$check = Start-Process .\outputs\GamePresence.exe -ArgumentList '--self-test' -Wait -PassThru
-$check.ExitCode
+.\build.ps1
 ```
 
 The build uses the Framework C# compiler, WPF and Windows Forms. It creates a single `outputs\GamePresence.exe` with the catalog, interface and helper embedded. No NuGet packages are needed.
 
-The first command checks catalog counts, search, favorites, history, saved preferences, unsupported entries, manual stop and automatic expiry. The second runs the interface with an isolated settings file and a neutral test filename, checks timer controls and tray restore, and saves a preview under `work\screen.png`. Exit code 0 means success. These tests do not validate Discord recognition. To verify a title, follow the steps above and record the result while the timer runs.
-
 ## Interface
 
-Narrow the window to move search below the tabs and the detection controls below game names. Press **Ctrl+F** to search. The original pixel landscape is rendered locally and the moon tracks timed sessions without continuous animation.
+Saved results appear below game names. Narrow the window to move search below the tabs. Press **Ctrl+F** to search. The original pixel landscape is rendered locally and the moon tracks timed sessions without continuous animation.
 
 [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and [DM Sans](https://github.com/googlefonts/dm-fonts) are embedded under the SIL Open Font License. See the [Jersey 10 license](src/fonts/Jersey10-OFL.txt) and [DM Sans license](src/fonts/DMSans-OFL.txt).
 

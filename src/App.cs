@@ -12,7 +12,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Game Presence")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 partial class App {
     Window win;
@@ -22,7 +22,6 @@ partial class App {
     readonly System.Collections.Generic.List<Game> games=Game.Read();
     Session session;
     readonly DispatcherTimer tick=new DispatcherTimer();
-    readonly bool test;
     string query="";
     const string Accent="#FFCA94", Muted="#393E66";
     bool narrow;
@@ -46,7 +45,6 @@ partial class App {
         search.Width=compact?double.NaN:Math.Min(348,width-345);
         search.MaxWidth=compact?double.PositiveInfinity:348;
         search.Margin=compact?new Thickness(0,7,0,0):new Thickness(14,0,0,0);
-        L("SessionLabel").Visibility=L("Detection").Visibility=compact?Visibility.Collapsed:Visibility.Visible;
         var options=Get<StackPanel>("Options");
         var fields=Get<StackPanel>("Fields");
         Grid.SetRow(fields,compact?1:0);
@@ -74,13 +72,14 @@ partial class App {
             var words=g.Name.Split(new[]{' ',':','-'},StringSplitOptions.RemoveEmptyEntries);
             string initials=(words.Length>1?words[0].Substring(0,1)+words[1][0]:g.Name.Substring(0,Math.Min(2,g.Name.Length))).ToUpperInvariant();
             return new {
-                Game=g,g.Name,g.Icon,g.Available,Narrow=narrow,FavoriteLabel=(star?"Remove favorite ":"Favorite ")+g.Name,Initials=initials,Tint=palette[(g.Name.GetHashCode()&int.MaxValue)%palette.Length],
+                Game=g,g.Name,g.Icon,g.Available,FavoriteLabel=(star?"Remove favorite ":"Favorite ")+g.Name,Initials=initials,Tint=palette[(g.Name.GetHashCode()&int.MaxValue)%palette.Length],
                 Star=star?"★":"☆", StarColor=star?"#FFCA94":"#ACAFCD",
-                Status=!g.Available?"Unavailable":seen?"Recognized":missed?"No match":"Untested", Chevron=g.Available?"\uE70D":"",
+                Status=!g.Available?"Unavailable":seen?"Recognized":missed?"No match":"",
+                OptionsLabel="Discord detection for "+g.Name,
                 Color=!g.Available?"#CDD0DD":seen?"#72DFBE":missed?"#FFA4A9":"#B3BBDA",
-                Tip="Record what you see in Discord’s Registered Games",
-                Action=running?"Stop":g.Available?"Start":"—",CanStart=g.Available&&(session==null||running),
-                Play=running?"\uE71A":g.Available?"\uE768":"",
+                Tip=g.Available?"Record Discord detection":"No supported Windows executable for this game",
+                Action=running?"Stop":"Start",CanStart=g.Available&&(session==null||running),
+                Play=running?"\uE71A":"\uE768",
                 LaunchLabel=(running?"Stop ":"Start ")+g.Name,
                 Ink=running?"#191C35":"#F5F4FF",
                 ButtonColor=running?"#E596AE":g.Available?Muted:"Transparent"
@@ -100,6 +99,7 @@ partial class App {
     }
     void Mode(bool timed) {
         prefs.Timed=timed;
+        L("Note").Text="";
         B("Unlimited").Background=Paint(timed?Muted:Accent);
         B("Custom").Background=Paint(timed?Accent:Muted);
         Get<StackPanel>("Fields").IsEnabled=timed;
@@ -113,9 +113,11 @@ partial class App {
         if(!int.TryParse(Box("Hours").Text,out h) || !int.TryParse(Box("Minutes").Text,out m) || h<0 || h>99 || m<0 || m>59 || h+m==0) return false;
         prefs.Minutes=h*60+m;return true;
     }
-    void Status(Game game,Button target){
+    ContextMenu ResultMenu(Game game){
         var menu=new ContextMenu{Background=Paint("#272B49"),Foreground=Paint("#F5F4FF"),BorderBrush=Paint("#7771D8")};
-        foreach(var label in new[]{"Recognized","No match","Untested"}){
+        menu.Items.Add(new MenuItem{Header="Discord detection",IsEnabled=false,Foreground=Paint("#CFD0E9")});
+        foreach(var label in new[]{"Recognized","No match","Clear result"}){
+            if(label=="Clear result" && !prefs.Seen.Contains(game.Name) && !prefs.Missed.Contains(game.Name))continue;
             var item=new MenuItem{Header=label,FontFamily=win.FontFamily,Foreground=Paint("#F5F4FF")};
             item.Click+=delegate{
                 prefs.Seen.Remove(game.Name);prefs.Missed.Remove(game.Name);
@@ -125,7 +127,7 @@ partial class App {
             };
             menu.Items.Add(item);
         }
-        menu.PlacementTarget=target;menu.IsOpen=true;
+        return menu;
     }
     void RowClick(object sender,RoutedEventArgs args){
         var button=args.OriginalSource as Button;
@@ -135,7 +137,12 @@ partial class App {
             case "Star":
                 if(!prefs.Stars.Remove(g.Name))prefs.Stars.Add(g.Name);
                 Save();Refresh();break;
-            case "Status":Status(g,button);break;
+            case "Status":
+                var menu=ResultMenu(g);
+                menu.PlacementTarget=button;
+                menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                menu.IsOpen=true;
+                break;
             case "Launch":if(session==null)Start(g);else if(session.Game==g)Stop("Session stopped.");break;
         }
     }
@@ -145,7 +152,7 @@ partial class App {
         catch(Exception e){L("Note").Text="Could not start the local helper. "+e.Message;return;}
         prefs.Remember(game.Name);
         L("Active").Text=game.Name;
-        L("Note").Text="Check Registered Games in Discord. Select the game’s detection label to save the result.";
+        L("Note").Text="Check Registered Games in Discord, then use the game’s ••• menu to save the result.";
         Save();Refresh();UpdateTime();
     }
     static string Format(TimeSpan t){return string.Format("{0:00}:{1:00}:{2:00}",(long)t.TotalHours,t.Minutes,t.Seconds);}
@@ -160,7 +167,7 @@ partial class App {
     void Stop(string note){
         if(session!=null)session.Dispose();
         session=null;Sky();tray.Text="Game Presence";Refresh();
-        L("Note").Text=note+" Choose a game to start another session.";
+        L("Note").Text=note;
     }
     void DiscordStatus(){
         bool found=false;
@@ -169,10 +176,9 @@ partial class App {
         Get<System.Windows.Shapes.Ellipse>("Online").Fill=Paint(found?"#89E4CD":"#FFCA94");
     }
     void Restore(){win.Show();win.WindowState=WindowState.Normal;win.Activate();}
-    App(bool selfTest){
-        test=selfTest;
-        file=test?Path.GetFullPath(@"work\ui.xml"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GamePresence","preferences.xml");
-        prefs=test?new Preferences():Preferences.Load(file);
+    App(bool isolated){
+        file=isolated?Path.GetFullPath(@"work\ui.xml"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GamePresence","preferences.xml");
+        prefs=isolated?new Preferences():Preferences.Load(file);
         using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("window"))win=(Window)XamlReader.Load(s);
         tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),Text="Game Presence",Visible=true};
         tray.DoubleClick+=delegate{Restore();};
@@ -194,29 +200,38 @@ partial class App {
         B("Custom").Click+=delegate{Mode(true);Save();};
         Box("Hours").Text=(prefs.Minutes/60).ToString();Box("Minutes").Text=(prefs.Minutes%60).ToString("00");
         B("Stop").Click+=delegate{Stop("Session stopped.");};
-        win.SizeChanged+=delegate{Layout();};Mode(prefs.Timed);Refresh();DiscordStatus();L("Note").Text="Select a detection label to record what Discord shows in Registered Games.";
+        win.SizeChanged+=delegate{Layout();};Mode(prefs.Timed);Refresh();DiscordStatus();
         int count=0;
         tick.Interval=TimeSpan.FromMilliseconds(400);
         tick.Tick+=delegate{UpdateTime();if(++count%15==0)DiscordStatus();};
         tick.Start();
     }
-    [STAThread] static int Main(string[] args){
-        bool selfTest=args.Contains("--self-test");
-        using(var single=new Mutex(false,selfTest?"Local\\GamePresenceTest":"Local\\GamePresenceMain")){
+    [STAThread] static int Main(){
+#if UI_CHECK
+        bool isolated=true;
+#else
+        bool isolated=false;
+#endif
+        using(var single=new Mutex(false,isolated?"Local\\GamePresencePreview":"Local\\GamePresenceMain")){
             try{if(!single.WaitOne(0)){MessageBox.Show("Game Presence is already running. Open it from the system tray.");return 0;}}catch(AbandonedMutexException){}
             try{
                 System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
                 var ui=new Application();
-                var app=new App(selfTest);
-                if(selfTest) {
+                var app=new App(isolated);
+#if UI_CHECK
+                {
                     var wait=new DispatcherTimer{Interval=TimeSpan.FromSeconds(4)};
-                    wait.Tick+=delegate{wait.Stop();app.Test();};
+                    wait.Tick+=delegate{wait.Stop();app.CheckInterface();};
                     app.win.ContentRendered+=delegate{wait.Start();};
                 }
+#endif
                 return ui.Run(app.win);
             }catch(Exception e){
-                if(selfTest)File.WriteAllText(@"work\ui-error.txt",e.ToString());
-                else MessageBox.Show(e.Message,"Game Presence");
+#if UI_CHECK
+                File.WriteAllText(@"work\ui-error.txt",e.ToString());
+#else
+                MessageBox.Show(e.Message,"Game Presence");
+#endif
                 return 1;
             }
         }
